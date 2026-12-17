@@ -2,13 +2,7 @@
 
 ## Quick start
 
-Unzip the project into a writable folder. On Windows, double-click **run.cmd** to run all the experiments, write **results.xlsx** and draw the nine PDFs in **figures/**. Close the workbook and plots first. The full study includes large Monte Carlo experiments and can take a substantial amount of time. Progress is printed by group of settings.
-
-The full run starts from the two public survey files in **inputs/**. It works offline after installation. Previous figures and workbooks are never read during simulation. To keep the supplied results, choose another output path in a separate folder.
-
-```sh
-python simulation.py --workers 4 --output rerun/results.xlsx
-```
+On Windows, double-click **run.cmd** to run all the experiments, write the results in **results.xlsx**. 
 
 On other systems, run `python simulation.py` in the project folder. Use `--workers 1` to reduce memory use, or `--no-plots` to build the workbook without R. The Windows launcher looks first for a local .venv, then Anaconda under the user profile, then Python on PATH.
 

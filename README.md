@@ -1,4 +1,4 @@
-# Two-sample testing with hidden pairing
+# Two-sample test with hidden pairing: calibration and detection
 
 ## Quick start
 

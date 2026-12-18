@@ -112,7 +112,7 @@ draw_legend <- function(methods, columns = length(methods), heading = 'Method') 
 
 panel <- function(xrange, yrange, xticks, xlabels = xticks, ylabels = TRUE,
                   percent = FALSE, logx = FALSE, title = '', xlab = '', ylab = '',
-                  grid = FALSE, yticks = NULL) {
+                  grid = FALSE, yticks = NULL, panel_label = '') {
   if (ylab == 'Alternative rejection probability') ylab <- 'Alternative rejection\nprobability'
   if (ylab == 'Postchallenge minus fasting (mg/dL)') ylab <- 'Postchallenge minus\nfasting (mg/dL)'
   if (ylab == 'Empirical cumulative probability') ylab <- 'Empirical cumulative\nprobability'
@@ -134,6 +134,11 @@ panel <- function(xrange, yrange, xticks, xlabels = xticks, ylabels = TRUE,
   title(main = title, cex.main = 1.12, font.main = 2, line = .62)
   title(xlab = xlab, cex.lab = 1.17, line = 2.23)
   if (nzchar(ylab)) title(ylab = ylab, cex.lab = 1.15, line = if (two) 2.60 else 2.76)
+  if (nzchar(panel_label)) {
+    text(grconvertX(.035, from = 'nfc', to = 'user'),
+         grconvertY(.98, from = 'nfc', to = 'user'), panel_label,
+         adj = c(0, 1), font = 2, cex = 1.2, col = ink, xpd = TRUE)
+  }
 }
 
 reference <- function(y) abline(h = y, col = '#505963', lty = '43', lwd = 1.22)
@@ -184,10 +189,13 @@ plots[['binary-size']] <- function(d) {
 
 plots[['binary-power']] <- function(d) {
   draw_legend(old, 4)
+  panel_number <- 0L
   for (path in c('root','block')) for (theta in c(-.6,0,.6)) {
+    panel_number <- panel_number + 1L
     panel(c(-.06,5.05), power_ylim, 0:5, title = sprintf('%s path, coupling %g', path, theta),
           xlab = if (path == 'block') 'h' else '',
-          ylab = if (theta == -.6) 'Rejection probability' else '', ylabels = theta == -.6)
+          ylab = if (theta == -.6) 'Rejection probability' else '', ylabels = theta == -.6,
+          panel_label = LETTERS[panel_number])
     reference(.05)
     for (m in old) {
       g <- d[d$theta == theta & d$method == m & d$path %in% c('null',path), ]
@@ -208,7 +216,8 @@ plots[['continuous']] <- function(d) {
     limits <- if (is_null) size_ylim(g, .19, TRUE) else power_ylim
     panel(c(83,517), limits, c(100,300,500),
           title = sprintf('%s, %s, coupling %g', cfg$model, cfg$alt, cfg$rho),
-          xlab = if (i > 3) 'N' else '', ylab = if (i %in% c(1,4)) 'Rejection probability' else '')
+          xlab = if (i > 3) 'N' else '', ylab = if (i %in% c(1,4)) 'Rejection probability' else '',
+          panel_label = LETTERS[i])
     if (is_null) reference(.05)
     for (m in block) series(g[g$method == m, ], m, intervals = 'bars', expected = 3)
   }
@@ -217,13 +226,16 @@ plots[['continuous']] <- function(d) {
 plots[['kernel-native']] <- function(d) {
   draw_legend(full)
   native_null <- d[d$phase == 'null' & d$calibration == 'native', ]
+  panel_number <- 0L
   for (phase in c('null','alternative')) for (i in seq_along(couplings)) {
+    panel_number <- panel_number + 1L
     g <- d[d$phase == phase & d$calibration == 'native' & d$coupling == couplings[i], ]
     is_null <- phase == 'null'
     panel(c(14,730), if (is_null) size_ylim(native_null, .19, TRUE) else power_ylim, nlog,
           logx = TRUE, title = if (is_null) kernel_titles[i] else '', ylabels = i == 1,
           xlab = if (is_null) '' else 'Number of subjects N',
-          ylab = if (i == 1) if (is_null) 'Null rejection' else 'Alternative rejection' else '')
+          ylab = if (i == 1) if (is_null) 'Null rejection' else 'Alternative rejection' else '',
+          panel_label = LETTERS[panel_number])
     reference(if (is_null) .05 else .8)
     for (m in full) series(g[g$method == m, ], m, intervals = 'shade', expected = 10)
   }
@@ -237,7 +249,7 @@ plots[['kernel-matched']] <- function(d) {
     titles <- c('Observed-link alternative', kernel_titles[2:3])
     panel(c(14,730), power_ylim, nlog, logx = TRUE, title = titles[i],
           ylabels = i == 1, xlab = 'Number of subjects N',
-          ylab = if (i == 1) 'Reference-calibrated power' else '')
+          ylab = if (i == 1) 'Reference-calibrated power' else '', panel_label = LETTERS[i])
     reference(.8)
     for (m in methods) series(g[g$method == m, ], m, intervals = 'shade', expected = 10)
   }
@@ -246,12 +258,15 @@ plots[['kernel-matched']] <- function(d) {
 plots[['moderate-shape-native']] <- function(d) {
   draw_legend(moderate, 4)
   cases <- c('attenuated','equal_mean_shape')
+  panel_number <- 0L
   for (i in seq_along(cases)) for (j in 2:3) {
+    panel_number <- panel_number + 1L
     g <- d[d$case == cases[i] & d$coupling == couplings[j] & d$calibration == 'native', ]
     topic <- paste(c('Attenuated','Equal-mean shape')[i], '/', coupling_titles[j])
     panel(c(14,730), power_ylim, nlog, logx = TRUE, title = topic, ylabels = j == 2,
           xlab = if (i == 2) 'Number of subjects N' else '',
-          ylab = if (j == 2) 'Alternative rejection probability' else '')
+          ylab = if (j == 2) 'Alternative rejection probability' else '',
+          panel_label = LETTERS[panel_number])
     reference(.8)
     for (m in moderate) series(g[g$method == m, ], m, cex = .65, expected = 10)
   }
@@ -262,7 +277,9 @@ plots[['binary-growing-paths']] <- function(d) {
   methods <- c('Block','Block-SV','Split','Full-LF')
   labels <- c('Null rejection','Root path power','Block path power')
   paths <- c('null','root','block')
+  panel_number <- 0L
   for (i in seq_along(paths)) for (theta in c(-.6,0,.6)) {
+    panel_number <- panel_number + 1L
     g <- d[d$theta == theta & d$path == paths[i], ]
     upper <- if (i == 1) .14 else if (i == 2) .34 else 1.04
     across_couplings <- d[d$path == paths[i], ]
@@ -272,7 +289,7 @@ plots[['binary-growing-paths']] <- function(d) {
           ylabels = theta == -.6, percent = TRUE, grid = TRUE,
           title = if (i == 1) sprintf('Coupling %g', theta) else '',
           xlab = if (i == 3) 'Number of subjects N' else '',
-          ylab = if (theta == -.6) labels[i] else '')
+          ylab = if (theta == -.6) labels[i] else '', panel_label = LETTERS[panel_number])
     if (i < 3) reference(.05) else for (m in c('Block','Split')) reference(g$limit[g$method == m][1])
     abline(v = 4.52, col = '#526175', lty = '12', lwd = 1.05)
     for (j in seq_along(methods)) {
@@ -296,7 +313,7 @@ plots[['nhanes-distributions']] <- function(d) {
             all(is.finite(tab$probability)), all(is.finite(tab$difference_mg_dL)),
             is.finite(tab$mean_difference_mg_dL[1L]))
   panel(c(40,280), c(0,1.01), seq(40,280,60), xlab = 'Glucose (mg/dL)',
-        ylab = 'Empirical cumulative probability')
+        ylab = 'Empirical cumulative probability', panel_label = 'A')
   abline(h = 1, lty = 2, col = '#89929B')
   lines(cdf$threshold, cdf$cdf_fasting, type = 's', col = '#005A9C', lwd = 2.2)
   lines(cdf$threshold, cdf$cdf_postchallenge, type = 's', col = '#B43C00', lwd = 2.2, lty = 2)
@@ -304,7 +321,7 @@ plots[['nhanes-distributions']] <- function(d) {
          title = 'Measurement', title.font = 2, title.cex = 1.1, lwd = 2.2,
          col = c('#005A9C','#B43C00'), cex = 1.0)
   panel(c(.03,.97), c(-20,100), c(.1,.3,.5,.7,.9), yticks = c(0,50,100),
-        xlab = 'Marginal quantile', ylab = 'Postchallenge minus fasting (mg/dL)')
+        xlab = 'Marginal quantile', ylab = 'Postchallenge minus fasting (mg/dL)', panel_label = 'B')
   lines(tab$probability, tab$difference_mg_dL, col = '#005A9C', lwd = 2.05)
   points(tab$probability, tab$difference_mg_dL, pch = 21, bg = 'white',
          col = '#005A9C', cex = .98, lwd = 1.55)

@@ -1,8 +1,14 @@
-# Two-sample test with hidden pairing: calibration and detection
+# Two-sample testing with hidden pairing
 
 ## Quick start
 
-On Windows, double-click **run.cmd** to run all the experiments, write the results in **results.xlsx**. 
+Unzip the project into a writable folder. On Windows, double-click **run.cmd** to run all the experiments, write **results.xlsx** and draw the nine PDFs in **figures/**. Close the workbook and plots first. The full study includes large Monte Carlo experiments and can take a substantial amount of time. Progress is printed by group of settings.
+
+The full run starts from the two public survey files in **inputs/**. It works offline after installation. Previous figures and workbooks are never read during simulation. To keep the supplied results, choose another output path in a separate folder.
+
+```sh
+python simulation.py --workers 4 --output rerun/results.xlsx
+```
 
 On other systems, run `python simulation.py` in the project folder. Use `--workers 1` to reduce memory use, or `--no-plots` to build the workbook without R. The Windows launcher looks first for a local .venv, then Anaconda under the user profile, then Python on PATH.
 
@@ -25,7 +31,7 @@ source("plots.R")
 save_hidden_pairing("figures", workbook = "results.xlsx")
 ```
 
-To display just Figure 4, use `plot_hidden_pairing("nhanes-cdf-band", workbook = "results.xlsx")`. The R code needs only the workbook and readxl. A terminal alternative is `Rscript --vanilla plots.R results.xlsx figures`.
+To display just Figure 3, use `plot_hidden_pairing("nhanes-cdf-band", workbook = "results.xlsx")`. The R code needs only the workbook and readxl. A terminal alternative is `Rscript --vanilla plots.R results.xlsx figures`.
 
 ## Files and outputs
 
@@ -37,19 +43,19 @@ To display just Figure 4, use `plot_hidden_pairing("nhanes-cdf-band", workbook =
 | `real_data.py` | NHANES selection, glucose analysis, threshold crossings and 500 random orderings |
 | `plots.R` | All nine figures from Excel |
 
-Open **Index** in the workbook to navigate to Tables 1–3, Tables S1–S12 and the data sheets. Table 1 transcribes the analytical rates. The other tables are calculated. The workbook stores the results needed for the paper by scenario and method, including counts, denominators, cutoffs, interval endpoints and paired differences. Intermediate simulated cohorts and replicate score arrays are discarded. The 500 NHANES ordering scores are retained.
+Open **Index** in the workbook to navigate to Table 1, Tables S1–S13 and the data sheets. The unnumbered **Theorem 7 decomposition** sheet transcribes the analytical rates. The other tables are calculated. The workbook stores the results needed for the paper by scenario and method, including counts, denominators, cutoffs, interval endpoints and paired differences. Intermediate simulated cohorts and replicate score arrays are discarded. The 500 NHANES ordering scores are retained.
 
 | Figure | PDF basename | Excel data |
 |---|---|---|
 | 1 | moderate-shape-native | moderate_shape_summary |
-| 2 | continuous | continuous |
-| 3 | binary-growing-paths | binary_growing_power |
-| 4 | nhanes-cdf-band | nhanes_cdf_band |
+| 2 | binary-growing-paths | binary_growing_power |
+| 3 | nhanes-cdf-band | nhanes_cdf_band |
 | S1 | kernel-native | kernel_followup_summary |
 | S2 | kernel-matched | kernel_followup_summary |
-| S3 | binary-size | binary |
-| S4 | binary-power | binary |
-| S5 | nhanes-distributions | nhanes_cdf_band and nhanes_quantiles |
+| S3 | continuous | continuous |
+| S4 | binary-size | binary |
+| S5 | binary-power | binary |
+| S6 | nhanes-distributions | nhanes_cdf_band and nhanes_quantiles |
 
 For Supplement S8.17, the simulation entry points are consolidated in `simulation.py`. The workbook replaces the separate result directories. Use `population` and `three_categories` for the population examples, `glucose_contrasts` for S8.5, `nhanes_overview` for the cost certificate, and `formula_checks` for numerical identities. The two block-count sheets and `kernel-sensitivity-results` contain the sensitivity analyses.
 

@@ -8,7 +8,7 @@
 # plot_hidden_pairing("continuous", workbook = "results.xlsx", scale = 1.2)
 # read_figure_data("nhanes-distributions", workbook = "results.xlsx")
 #
-# Figure names below follow Figures 1--4, then Supplementary Figures S1--S5.
+# Figure names below correspond to Figures 1--3 and Supplementary Figures S1--S6.
 .user_lib <- file.path(Sys.getenv("USERPROFILE"), "AppData", "Local", "R",
                        "win-library", paste(R.version$major, strsplit(R.version$minor,
                        ".", fixed = TRUE)[[1]][1], sep = "."))

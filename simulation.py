@@ -807,14 +807,14 @@ def paper_tables(data):
 
         return first("rate"), first(lower)
 
-    # Main tables. The two alternatives use the same null for a given N and coupling.
+    # Tables 1 and S1. The two alternatives use the same null for a given N and coupling.
     power = data["moderate_shape_summary"]
     power = power[power.calibration == "native"].groupby(["case", "coupling", "method"])
     size = data["null_size_univariate"]
     native = size[size.calibration == "native"]
     null = native.set_index(["N", "coupling", "method"], verify_integrity=True)
     gains = data["moderate_shape_paired_gain"].set_index(["case", "coupling", "N"])
-    main2, main3 = [], {"Method": methods}
+    gain_rows, threshold_columns = [], {"Method": methods}
     for case, title in cases.items():
         for law in ("independent", "max_trace"):
             sizes, powers, rates = [], {}, {}
@@ -833,11 +833,11 @@ def paper_tables(data):
                 if method in (spectral, transport):
                     powers[method] = cells.set_index("N").loc[135]
                     rates[method] = null.at[(135, law, method), "rate"]
-            main3[f"{title} / {laws[law]}"] = sizes
+            threshold_columns[f"{title} / {laws[law]}"] = sizes
             gain = gains.loc[(case, law, 135)]
             if powers[transport].rejects - powers[spectral].rejects != gain.additional_rejects:
                 raise ValueError(f"Inconsistent paired gain for {case}, {law}")
-            main2.append(
+            gain_rows.append(
                 [
                     title,
                     laws[law],
@@ -851,8 +851,8 @@ def paper_tables(data):
                     gain.hi_simultaneous * 100,
                 ]
             )
-    tables["Table 2"] = pd.DataFrame(
-        main2,
+    tables["Table 1"] = pd.DataFrame(
+        gain_rows,
         columns=[
             "Alternative",
             "Coupling",
@@ -866,15 +866,15 @@ def paper_tables(data):
             "95% upper (pp)",
         ],
     ).round(1)
-    tables["Table 3"] = pd.DataFrame(main3)
+    tables["Table S1"] = pd.DataFrame(threshold_columns)
 
     # Population cutoffs and the original glucose contrast.
     pop = data["population"][["categories", "feasible", "hybrid", "analytic"]].copy()
     pop.columns = ["Categories", "Lower bound q_g", "Hybrid upper c_T", "Analytic upper c_+"]
-    tables["Table S1"] = pop.sort_values("Categories").reset_index(drop=True).round(3)
+    tables["Table S2"] = pop.sort_values("Categories").reset_index(drop=True).round(3)
     limits = native.groupby("method").rate.agg(["min", "max"]).loc[methods[:5]].reset_index()
     limits.columns = ["Method", "Min null rate", "Max null rate"]
-    tables["Table S2"] = limits.round(3)
+    tables["Table S3"] = limits.round(3)
 
     kernel = data["kernel_followup_summary"]
     dkw = data["original_dkw_summary"]
@@ -894,7 +894,7 @@ def paper_tables(data):
         return result
 
     columns = ["Method", *laws.values()]
-    tables["Table S3"] = pd.DataFrame(
+    tables["Table S4"] = pd.DataFrame(
         [[m, *first_sizes(m, "native")] for m in ("Full-Strict", "Full-DKW")], columns=columns
     )
     recal = {
@@ -906,9 +906,9 @@ def paper_tables(data):
             spectral: recal[spectral],
             transport: recal[transport],
         }
-    tables["Table S4"] = pd.DataFrame([[m, *v] for m, v in recal.items()], columns=columns)
+    tables["Table S5"] = pd.DataFrame([[m, *v] for m, v in recal.items()], columns=columns)
 
-    # Each S5 triple follows the order of the three coupling columns in S3 and S4.
+    # Each S6 triple follows the order of the three coupling columns in S4 and S5.
     counts = size.pivot(index="N", columns=["calibration", "method", "coupling"], values="rejects")
     triples = {"N": counts.index.to_list()}
     for mode, label, rules in [
@@ -929,14 +929,14 @@ def paper_tables(data):
                 triples["Recal. Block / SV"] = triples.pop("Recal. Block")
             else:
                 triples[name] = values
-    tables["Table S5"] = pd.DataFrame(triples)
+    tables["Table S6"] = pd.DataFrame(triples)
 
     # Binary and five-dimensional null comparisons.
     binary, cont = data["binary"], data["continuous"]
     bnull = binary[binary.path == "null"].groupby("method").rate
     cnull = cont[cont.alternative == "null"]
     cgroups = cnull.groupby("method").rate
-    tables["Table S6"] = pd.DataFrame(
+    tables["Table S7"] = pd.DataFrame(
         [
             [
                 m,
@@ -962,13 +962,13 @@ def paper_tables(data):
         models.append(
             frame[["rho", "Block", "Block-adj", "Block-SV", "Split"]].add_prefix(model + " ")
         )
-    tables["Table S7"] = pd.concat(models, axis=1).rename_axis(columns=None)
+    tables["Table S8"] = pd.concat(models, axis=1).rename_axis(columns=None)
 
     cy = data["cyclic5_cell_summary"]
     paired = cy.set_index(["N", "rho", "phase"], verify_integrity=True).sort_index()
     rot, base = (paired.xs(phase, level="phase") for phase in ("rotation", "null"))
     reduction = "relative_cut_reduction_pct_median"
-    tables["Table S8"] = pd.DataFrame(
+    tables["Table S9"] = pd.DataFrame(
         {
             "Null spectral": base.spectral_count,
             "Null transport": base.transport_count,
@@ -993,10 +993,10 @@ def paper_tables(data):
                 cells = group[(group.method == method) & (group.path == path)]
                 row[f"{method} / {path} (%)"] = pct_range(cells)
         growing.append(row)
-    tables["Table S9"] = pd.DataFrame(growing)
+    tables["Table S10"] = pd.DataFrame(growing)
 
     scores = data["nhanes_ordering_summary"]
-    tables["Table S10"] = pd.DataFrame(
+    tables["Table S11"] = pd.DataFrame(
         {
             "Method": scores.method,
             "Median score": scores["median"].round(3),
@@ -1021,7 +1021,7 @@ def paper_tables(data):
                     cells = runs.get_group((method, model, alternative))
                     row[f"{model} {alternative} (%)"] = pct_range(cells)
             rows.append(row)
-    tables["Table S11"] = pd.DataFrame(rows)
+    tables["Table S12"] = pd.DataFrame(rows)
 
     bw = data["kernel-sensitivity-results"]
     runs = bw[(bw.N == 800) & (bw.B == 9)].rename(
@@ -1039,7 +1039,7 @@ def paper_tables(data):
             for kernel in ("Energy", "Gaussian 12.5", "Gaussian 25", "Gaussian 50"):
                 row[kernel + " (%)"] = pct_range(groups.get_group((alt, method, kernel)))
             rows.append(row)
-    tables["Table S12"] = pd.DataFrame(rows)
+    tables["Table S13"] = pd.DataFrame(rows)
     return tables
 
 
@@ -1067,7 +1067,7 @@ def results_from_scratch(workers):
 
 
 def theory_table():
-    """Main Table 1 lists analytic rates from Theorem 7, not simulated quantities."""
+    """The unnumbered supplementary table lists the analytic rates from Theorem 7."""
     rows = [
         ("Numerator loop/diagonal bias", "B^(-1/2)", "B^(-1/2)"),
         (
@@ -1087,50 +1087,50 @@ def theory_table():
 
 
 TITLES = {
-    "Table 1": "Normal approximation bounds from Theorem 7",
-    "Table 2": "Power and size at N = 135",
-    "Table 3": "First sample size to reach 80% power",
-    "Table S1": "Gaussian cutoffs for equally likely categories",
-    "Table S2": "Null rejection rates across 30 glucose settings",
-    "Table S3": "First sample size to reach 80% power with finite-sample control",
-    "Table S4": "First sample size to reach 80% power after recalibration",
-    "Table S5": "Null rejection counts in 300 glucose cohorts per setting",
-    "Table S6": "Null rejection rates across the binary and continuous settings",
-    "Table S7": "Null rejection counts in 500 five-dimensional cohorts",
-    "Table S8": "Full-sample calibration for the cyclic mixture",
-    "Table S9": "Rejection rates across three sign covariances",
-    "Table S10": "Glucose scores across 500 random orderings",
-    "Table S11": "Sensitivity to the block count at N = 300",
-    "Table S12": "Sensitivity to kernel and bandwidth at N = 800",
+    "Theorem 7 decomposition": "Normal approximation bounds from Theorem 7",
+    "Table 1": "Power and size at N = 135",
+    "Table S1": "First sample size to reach 80% power",
+    "Table S2": "Gaussian cutoffs for equally likely categories",
+    "Table S3": "Null rejection rates across 30 glucose settings",
+    "Table S4": "First sample size to reach 80% power with finite-sample control",
+    "Table S5": "First sample size to reach 80% power after recalibration",
+    "Table S6": "Null rejection counts in 300 glucose cohorts per setting",
+    "Table S7": "Null rejection rates across the binary and continuous settings",
+    "Table S8": "Null rejection counts in 500 five-dimensional cohorts",
+    "Table S9": "Full-sample calibration for the cyclic mixture",
+    "Table S10": "Rejection rates across three sign covariances",
+    "Table S11": "Glucose scores across 500 random orderings",
+    "Table S12": "Sensitivity to the block count at N = 300",
+    "Table S13": "Sensitivity to kernel and bandwidth at N = 800",
 }
 
 NOTES = {
-    "Table 1": "Analytic orders under fixed moment bounds with κ² bounded away from zero for Block.",
-    "Table 2": "Gains and simultaneous 95% intervals are in percentage points. Each cell uses 300 cohorts.",
-    "Table 3": "Parentheses give the first N at which the simultaneous lower bound reaches 80%. Brackets give the null rate at that N.",
-    "Table S1": "The transposition coupling attains the lower bound at level 0.05.",
-    "Table S2": "Each cell uses 300 cohorts and the native cutoff.",
-    "Table S3": "All three simultaneous lower bounds also reach 80% at the reported sizes.",
-    "Table S4": "Parentheses give the first sample size at which the simultaneous lower bound reaches 80%.",
-    "Table S5": "Each triple gives counts for observed pairs, independence and maximum trace, in that order.",
-    "Table S6": "Each binary setting uses 10,000 cohorts and each continuous setting uses 500.",
-    "Table S7": "The entries are counts out of 500. The two models use different correlations.",
-    "Table S8": "Each cell uses 500 cohorts. The gain is Transport minus Spectral in percentage points.",
-    "Table S9": "Each null estimate uses 10,000 cohorts. Each opposite-shift average uses 20,000.",
-    "Table S10": "All orderings use the same 2,081 participants.",
-    "Table S11": "Ranges cover the three couplings for each model. Each cell uses 500 cohorts.",
-    "Table S12": "Ranges cover four coupling strengths. Gaussian bandwidths are in mg/dL.",
+    "Theorem 7 decomposition": "Analytic orders under fixed moment bounds with κ² bounded away from zero for Block.",
+    "Table 1": "Gains and simultaneous 95% intervals are in percentage points. Each cell uses 300 cohorts.",
+    "Table S1": "Parentheses give the first N at which the simultaneous lower bound reaches 80%. Brackets give the null rate at that N.",
+    "Table S2": "The transposition coupling attains the lower bound at level 0.05.",
+    "Table S3": "Each cell uses 300 cohorts and the native cutoff.",
+    "Table S4": "All three simultaneous lower bounds also reach 80% at the reported sizes.",
+    "Table S5": "Parentheses give the first sample size at which the simultaneous lower bound reaches 80%.",
+    "Table S6": "Each triple gives counts for observed pairs, independence and maximum trace, in that order.",
+    "Table S7": "Each binary setting uses 10,000 cohorts and each continuous setting uses 500.",
+    "Table S8": "The entries are counts out of 500. The two models use different correlations.",
+    "Table S9": "Each cell uses 500 cohorts. The gain is Transport minus Spectral in percentage points.",
+    "Table S10": "Each null estimate uses 10,000 cohorts. Each opposite-shift average uses 20,000.",
+    "Table S11": "All orderings use the same 2,081 participants.",
+    "Table S12": "Ranges cover the three couplings for each model. Each cell uses 500 cohorts.",
+    "Table S13": "Ranges cover four coupling strengths. Gaussian bandwidths are in mg/dL.",
 }
 
 # These are also the sheet names that plots.R uses. Keep machine-readable headers on row 1.
 SHEETS = {
     "moderate_shape_summary": "Fig. 1. Moderate glucose alternatives",
-    "continuous": "Fig. 2. Five-dimensional Gaussian and cyclic models",
-    "binary_growing_power": "Fig. 3. Null and opposite-shift rejection rates",
-    "nhanes_cdf_band": "Figs. 4 and S5. Empirical distributions and simultaneous band",
+    "continuous": "Fig. S3. Five-dimensional Gaussian and cyclic models",
+    "binary_growing_power": "Fig. 2. Null and opposite-shift rejection rates",
+    "nhanes_cdf_band": "Figs. 3 and S6. Empirical distributions and simultaneous band",
     "kernel_followup_summary": "Figs. S1 and S2. Original glucose contrast",
-    "binary": "Figs. S3 and S4. Binary experiment at N = 6,400",
-    "nhanes_quantiles": "Fig. S5. Quantile differences in mg/dL",
+    "binary": "Figs. S4 and S5. Binary experiment at N = 6,400",
+    "nhanes_quantiles": "Fig. S6. Quantile differences in mg/dL",
     "nhanes_overview": "Section 7. Glucose means, bounds and transport certificate",
     "nhanes_crossing_bounds": "Minimum crossing counts and probability bounds",
     "nhanes_kernel": "Full-sample statistic, cutoffs and decisions",
@@ -1166,7 +1166,7 @@ def write_results(data, path):
     from openpyxl.worksheet.hyperlink import Hyperlink
     from openpyxl.worksheet.dimensions import ColumnDimension
 
-    tables = {"Table 1": theory_table(), **paper_tables(data)}
+    tables = {"Theorem 7 decomposition": theory_table(), **paper_tables(data)}
     if set(data) != set(SHEETS) or set(tables) != set(TITLES):
         raise ValueError(f"Unexpected sheets: {set(data)^set(SHEETS)}")
     path = Path(path).resolve()
@@ -1270,7 +1270,7 @@ def write_results(data, path):
             heading(w, description, end)
             internal(label(w, 3, end, "Index"), "Index", "B2")
             label(w, 5, 2, NOTES[name], small)
-            w.sheet_properties.tabColor = "315C76" if name.startswith("Table S") else "007770"
+            w.sheet_properties.tabColor = "315C76" if name.startswith("Table S") and name != "Table S1" else "007770"
         else:
             w.freeze_panes = "B2" if len(frame.columns) > 6 else "A2"
             w.print_title_rows = "1:1"
@@ -1288,8 +1288,8 @@ def write_results(data, path):
                     if printed:
                         fmt = (
                             "0.000"
-                            if name in ("Table S1", "Table S2", "Table S10")
-                            else "0.00" if name == "Table S8" and "95%" in key else "0.0"
+                            if name in ("Table S2", "Table S3", "Table S11")
+                            else "0.00" if name == "Table S9" and "95%" in key else "0.0"
                         )
                         if "rho" in key.lower():
                             fmt = "0.0#"
